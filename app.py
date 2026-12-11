@@ -1205,11 +1205,11 @@ _NMO_SYS = """أنت "أيمن"، المساعد الخاص بـ "نمو" وحد
 
 _NMO_GROQ_TEXT = ["qwen/qwen3.6-27b", "openai/gpt-oss-120b", "llama-3.3-70b-versatile"]
 _NMO_GROQ_VISION = ["qwen/qwen3.6-27b", "meta-llama/llama-4-scout-17b-16e-instruct"]
-_NMO_GEMINI = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"]
+_NMO_GEMINI = ["gemini-2.5-flash", "gemini-1.5-flash-latest"]
 
 def _nmo_post(url, payload, headers):
     req = _nur.Request(url, data=_njson.dumps(payload).encode("utf-8"), method="POST",
-                       headers=dict({"Content-Type": "application/json"}, **headers))
+                       headers=dict({"Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"}, **headers))
     with _nur.urlopen(req, timeout=90) as r:
         return _njson.loads(r.read().decode("utf-8"))
 
