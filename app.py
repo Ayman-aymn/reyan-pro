@@ -582,10 +582,13 @@ body{min-height:100vh;background:linear-gradient(135deg, #eef2ff 0%, #c7b8ff 100
 
   <div class="card" style="display:flex;gap:10px;">
     <a href="/feedback" style="flex:1;text-decoration:none;">
-      <button class="btn" style="background:linear-gradient(135deg,#f59e0b,#d97706);margin:0;">💬 تعليقات واقتراحات</button>
+      <button class="btn" style="background:linear-gradient(135deg,#f59e0b,#d97706);margin:0;font-size:14px;">💬 تعليقات</button>
     </a>
     <a href="/community" style="flex:1;text-decoration:none;">
-      <button class="btn" style="background:linear-gradient(135deg,#10b981,#059669);margin:0;">🌐 مجتمع الريان</button>
+      <button class="btn" style="background:linear-gradient(135deg,#10b981,#059669);margin:0;font-size:14px;">🌐 المجتمع</button>
+    </a>
+    <a href="/nmo" style="flex:1;text-decoration:none;">
+      <button class="btn" style="background:linear-gradient(135deg,#ec4899,#be185d);margin:0;font-size:14px;">🌸 ركن نمو</button>
     </a>
   </div>
 </div>
@@ -1188,3 +1191,210 @@ def ad():
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 8080))
     app.run(host='0.0.0.0', port=port)
+
+
+NMO_PAGE = """
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>غرفة نمو 💜</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--bg1:#1a0b2e;--bg2:#2d1155;--card:rgba(20,8,40,.72);--line:rgba(200,150,255,.18);--p1:#a855f7;--p2:#d946ef;--p3:#7c3aed;--txt:#f5ecff;--muted:#c4a8e8;--me:#6d3fc8;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:'Tajawal',system-ui,sans-serif;color:var(--txt);overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 30%,#4a2470 0%,var(--bg2) 35%,var(--bg1) 100%)}
+#sky{position:fixed;inset:0;z-index:0;pointer-events:none}
+.app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:12px}
+.head{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:26px;backdrop-filter:blur(14px)}
+.av{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:800;color:#fff;background:linear-gradient(135deg,#c084fc,#e879f9);box-shadow:0 0 22px rgba(217,70,239,.55);position:relative;flex-shrink:0}
+.av::after{content:'';position:absolute;bottom:3px;left:3px;width:13px;height:13px;border-radius:50%;background:#4ade80;border:2px solid #1a0b2e}
+.who{flex:1;min-width:0}
+.who h1{font-size:24px;font-weight:800;line-height:1.1}
+.who p{font-size:14px;color:var(--muted);margin-top:4px}
+.chip{padding:9px 14px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid var(--line);font-size:14px;color:#fff;cursor:pointer;white-space:nowrap}
+.lockbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(0,0,0,.35);color:#f0abfc;font-weight:800;font-size:17px;cursor:pointer}
+.msgs{flex:1;overflow-y:auto;padding:16px 4px 10px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+.msgs::-webkit-scrollbar{width:0}
+.m{max-width:84%;padding:12px 16px;border-radius:22px;font-size:16.5px;line-height:1.75;word-wrap:break-word;animation:pop .35s ease;white-space:pre-wrap}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+.m.me{align-self:flex-start;background:linear-gradient(135deg,#7c4ddb,#6233b8);border-bottom-right-radius:6px;box-shadow:0 6px 20px rgba(98,51,184,.35)}
+.m.ai{align-self:flex-end;background:rgba(30,12,58,.82);border:1px solid var(--line);border-bottom-left-radius:6px;backdrop-filter:blur(10px)}
+.m.err{align-self:center;background:#e11d48;font-size:14px;border-radius:12px}
+.m img.att{max-width:220px;border-radius:14px;display:block;margin-bottom:8px}
+.m .file{display:inline-flex;gap:6px;align-items:center;background:rgba(0,0,0,.25);padding:6px 10px;border-radius:10px;font-size:13px;margin-bottom:6px}
+.m b{color:#f5d0fe}.m code{background:rgba(0,0,0,.35);padding:1px 6px;border-radius:6px;font-size:14px;direction:ltr;display:inline-block}
+.m h3{font-size:17px;color:#f0abfc;margin:6px 0 2px}
+.tools{display:flex;gap:6px;margin-top:8px}
+.tools button{background:rgba(255,255,255,.08);border:none;color:var(--muted);border-radius:10px;padding:4px 10px;font-size:13px;cursor:pointer;font-family:inherit}
+.typing{align-self:flex-end;display:flex;gap:5px;padding:16px 18px;background:rgba(30,12,58,.82);border:1px solid var(--line);border-radius:22px}
+.typing span{width:8px;height:8px;border-radius:50%;background:#e879f9;animation:bl 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1.1)}}
+.quick{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px}
+.quick::-webkit-scrollbar{display:none}
+.quick button{flex-shrink:0;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(20,8,40,.6);color:var(--txt);font-family:inherit;font-size:14px;cursor:pointer}
+.pending{display:flex;gap:8px;flex-wrap:wrap;padding:0 4px 8px}
+.pend{display:flex;align-items:center;gap:6px;background:rgba(20,8,40,.8);border:1px solid var(--line);border-radius:12px;padding:5px 8px;font-size:13px;max-width:100%}
+.pend img{width:36px;height:36px;object-fit:cover;border-radius:8px}
+.pend span{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pend button{background:none;border:none;color:#fda4af;font-size:16px;cursor:pointer}
+.bar{display:flex;align-items:flex-end;gap:10px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+.round{width:56px;height:56px;border-radius:50%;border:none;flex-shrink:0;display:grid;place-items:center;cursor:pointer;font-size:26px;color:#fff}
+.send{background:linear-gradient(135deg,var(--p1),var(--p2));box-shadow:0 0 20px rgba(217,70,239,.5)}
+.send:disabled{opacity:.5}
+.plus{background:rgba(15,5,30,.9);border:1px solid var(--line)}
+textarea{flex:1;min-height:56px;max-height:140px;resize:none;border-radius:28px;border:1px solid rgba(200,150,255,.3);background:rgba(15,5,30,.75);color:var(--txt);padding:16px 20px;font-family:inherit;font-size:16px;outline:none}
+textarea::placeholder{color:#8f76b3}
+textarea:focus{border-color:var(--p2)}
+#lock{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:radial-gradient(ellipse at 50% 40%,rgba(74,36,112,.85),rgba(26,11,46,.97))}
+#lock.hide{display:none}
+.big{font-size:76px;font-weight:800;background:linear-gradient(135deg,#f0abfc,#c084fc,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 25px rgba(217,70,239,.5));animation:glow 3s ease-in-out infinite}
+@keyframes glow{50%{filter:drop-shadow(0 0 40px rgba(217,70,239,.9))}}
+.sub{color:var(--muted);font-size:17px;margin-top:6px}
+.heart{font-size:40px;animation:beat 1.3s infinite;margin-bottom:6px}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.22)}30%{transform:scale(1)}45%{transform:scale(1.15)}}
+.nbtn{position:absolute;bottom:max(40px,env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;border:2px solid rgba(240,171,252,.6);background:linear-gradient(135deg,var(--p3),var(--p2));color:#fff;font-size:34px;font-weight:800;cursor:pointer;box-shadow:0 0 35px rgba(217,70,239,.6);font-family:inherit}
+.nbtn::before{content:'';position:absolute;inset:-10px;border-radius:50%;border:1px solid rgba(240,171,252,.35);animation:ring 2s infinite}
+@keyframes ring{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}
+.pw{display:none;margin-top:30px;width:100%;max-width:320px}
+.pw.show{display:block;animation:pop .3s}
+.pw input{width:100%;padding:16px 20px;border-radius:20px;border:1px solid rgba(200,150,255,.4);background:rgba(15,5,30,.8);color:#fff;font-size:17px;text-align:center;outline:none;font-family:inherit}
+.pw button{width:100%;margin-top:12px;padding:15px;border-radius:20px;border:none;background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer}
+.pw .bad{color:#fda4af;margin-top:10px;min-height:22px;font-size:15px}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="lock">
+  <div class="heart">💜</div>
+  <div class="big">نمو</div>
+  <div class="sub">ركنك الخاص… أيمن مستنيك هنا ✨</div>
+  <div class="pw" id="pw">
+    <input id="pwIn" type="password" placeholder="كلمة السر" autocomplete="off">
+    <button onclick="tryUnlock()">افتحي الغرفة</button>
+    <div class="bad" id="bad"></div>
+  </div>
+  <button class="nbtn" onclick="showPw()">N</button>
+</div>
+<div class="app">
+  <div class="head">
+    <div class="av">A</div>
+    <div class="who">
+      <h1>أيمن</h1>
+      <p>متصل الآن · لنمو بس 💜</p>
+    </div>
+    <div class="chip" onclick="clearChat()">محادثة جديدة</div>
+    <button class="lockbtn" onclick="lockNow()" title="قفل">N</button>
+  </div>
+  <div class="msgs" id="msgs"></div>
+  <div class="quick" id="quick">
+    <button onclick="quick('اشرح لي الملف ده ببساطة وخطوة خطوة')">📖 اشرح لي</button>
+    <button onclick="quick('لخّص لي أهم النقاط في نقاط قصيرة')">✂️ لخّص</button>
+    <button onclick="quick('اختبرني بـ 5 أسئلة على اللي قريته')">📝 اختبرني</button>
+    <button onclick="quick('اقرا معاي فقرة فقرة ووقف بعد كل فقرة')">👀 نقرأ سوا</button>
+    <button onclick="quick('ترجم لي النص للعربي وفسّر الكلمات الصعبة')">🌍 ترجم وفسّر</button>
+  </div>
+  <div class="pending" id="pending"></div>
+  <div class="bar">
+    <button class="round plus" onclick="document.getElementById('file').click()">+</button>
+    <textarea id="inp" rows="1" placeholder="اكتبي لأيمن…"></textarea>
+    <button class="round send" id="sendBtn" onclick="send()">➤</button>
+  </div>
+  <input type="file" id="file" hidden multiple accept="image/*,.pdf,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md,.json">
+</div>
+<script>
+const API_URL = "/nmo_chat";
+const PASS_HASH = 511776014026572;
+const MAX_FILE_CHARS = 24000;
+const cv=document.getElementById('sky'),cx=cv.getContext('2d');let W,H,dots=[],shoots=[];
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;dots=Array.from({length:Math.min(90,W/6)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*4+1.5,vy:-(Math.random()*.25+.05),a:Math.random()*.6+.3}))}
+rs();addEventListener('resize',rs);
+(function loop(){cx.clearRect(0,0,W,H);for(const d of dots){d.y+=d.vy;if(d.y<-10){d.y=H+10;d.x=Math.random()*W}cx.beginPath();cx.arc(d.x,d.y,d.r,0,7);cx.fillStyle=`rgba(190,120,240,${d.a})`;cx.fill()}if(Math.random()<.008)shoots.push({x:W+50,y:Math.random()*H*.7,l:0});shoots=shoots.filter(s=>s.l<60);for(const s of shoots){s.l++;s.x-=9;s.y+=3.5;const g=cx.createLinearGradient(s.x,s.y,s.x+120,s.y-46);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');cx.strokeStyle=g;cx.lineWidth=2;cx.beginPath();cx.moveTo(s.x,s.y);cx.lineTo(s.x+120,s.y-46);cx.stroke()}requestAnimationFrame(loop)})();
+const cyrb53=(str,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0);};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const sess={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+function showPw(){document.getElementById('pw').classList.add('show');setTimeout(()=>document.getElementById('pwIn').focus(),100)}
+function tryUnlock(){const v=document.getElementById('pwIn').value.trim().replace(/\s+/g,' ').toLowerCase();if(cyrb53(v,7)===PASS_HASH){sess.set('nmo_open','1');document.getElementById('lock').classList.add('hide');document.getElementById('pwIn').value='';greet()}else{const p=document.getElementById('pw');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');document.getElementById('bad').textContent='لا يا قمر، دي ما كلمة السر 🙈'}}
+document.getElementById('pwIn').addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock()});
+function lockNow(){sess.del('nmo_open');document.getElementById('lock').classList.remove('hide');document.getElementById('pw').classList.remove('show');document.getElementById('bad').textContent=''}
+if(sess.get('nmo_open')==='1')document.getElementById('lock').classList.add('hide');
+let history=[];try{history=JSON.parse(store.get('nmo_hist')||'[]')}catch(e){history=[]}
+let pending=[];let busy=false;
+const msgsEl=document.getElementById('msgs'),inp=document.getElementById('inp');
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function md(s){return esc(s).replace(/^###? (.*)$/gm,'<h3>$1</h3>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/^[-*] /gm,'• ')}
+function scrollDown(){msgsEl.scrollTop=msgsEl.scrollHeight}
+function addMsg(role,text,atts=[]){const d=document.createElement('div');d.className='m '+(role==='user'?'me':role==='err'?'err':'ai');let h='';for(const a of atts){h+=a.type==='image'?`<img class="att" src="${a.thumb}">`:`<div class="file">📎 ${esc(a.name)}</div><br>`}d.innerHTML=h+(role==='assistant'?md(text):esc(text));if(role==='assistant'){const t=document.createElement('div');t.className='tools';t.innerHTML='<button>🔊 اقرأ</button><button>📋 نسخ</button>';t.children[0].onclick=()=>speak(text,t.children[0]);t.children[1].onclick=()=>{navigator.clipboard?.writeText(text);t.children[1].textContent='✓ اتنسخ'};d.appendChild(t)}msgsEl.appendChild(d);scrollDown();return d}
+function render(){msgsEl.innerHTML='';for(const h of history)addMsg(h.role,h.show||h.text,h.atts||[])}
+function greet(){if(!history.length){const g='أهلاً يا نمو 💜 نوّرتي الغرفة… والله القمر ذاتو غار منك الليلة 🌙\nأنا أيمن، ومعاك عشان نقرأ ونفهم ونذاكر سوا. ارمي لي أي ملف أو صورة أو سؤال وخلّي الباقي عليّ 😌';history.push({role:'assistant',text:g});save();render()}}
+function save(){const slim=history.slice(-40).map(h=>({role:h.role,text:h.text,show:h.show,atts:(h.atts||[]).map(a=>({type:a.type,name:a.name,thumb:a.type==='image'?a.small:''}))}));store.set('nmo_hist',JSON.stringify(slim))}
+function clearChat(){if(!confirm('نبدأ محادثة جديدة؟'))return;history=[];store.del('nmo_hist');greet()}
+render();if(sess.get('nmo_open')==='1')greet();
+function speak(text,btn){if(!('speechSynthesis'in window))return;if(speechSynthesis.speaking){speechSynthesis.cancel();btn.textContent='🔊 اقرأ';return}const u=new SpeechSynthesisUtterance(text.replace(/[*#`]/g,''));u.lang='ar-SA';u.rate=.95;u.onend=()=>btn.textContent='🔊 اقرأ';btn.textContent='⏹ وقف';speechSynthesis.speak(u)}
+document.getElementById('file').addEventListener('change',async e=>{for(const f of e.target.files){const item={name:f.name,type:'file',loading:true};pending.push(item);drawPending();try{await readFile(f,item)}catch(err){item.text='[تعذّر قراءة الملف: '+err.message+']'}item.loading=false;drawPending()}e.target.value=''});
+function drawPending(){const p=document.getElementById('pending');p.innerHTML='';pending.forEach((a,i)=>{const d=document.createElement('div');d.className='pend';d.innerHTML=(a.type==='image'&&a.small?`<img src="${a.small}">`:'📄')+`<span>${a.loading?'⏳ ':''}${esc(a.name)}</span><button>✕</button>`;d.querySelector('button').onclick=()=>{pending.splice(i,1);drawPending()};p.appendChild(d)})}
+function imgToData(src,max,q=.85){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{let{width:w,height:h}=im;const s=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=w*s;c.height=h*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q))};im.onerror=rej;im.src=src})}
+const asURL=f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+async function readFile(f,item){const ext=f.name.split('.').pop().toLowerCase();if(f.type.startsWith('image/')){const u=await asURL(f);item.type='image';item.data=await imgToData(u,1280);item.small=await imgToData(u,240,.7);item.thumb=item.small;return}const buf=await f.arrayBuffer();if(ext==='pdf'){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await pdfjsLib.getDocument({data:buf}).promise;let t='';for(let i=1;i<=pdf.numPages&&t.length<MAX_FILE_CHARS;i++){const pg=await pdf.getPage(i);const c=await pg.getTextContent();t+=`\n--- صفحة ${i} ---\n`+c.items.map(x=>x.str).join(' ')}if(t.replace(/---.*---|\s/g,'').length<50){item.pages=[];for(let i=1;i<=Math.min(3,pdf.numPages);i++){const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:1.6});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;item.pages.push(await imgToData(c.toDataURL('image/jpeg',.8),1280))}t='(ملف PDF مصوّر، أرسلت أول صفحاته كصور)'}item.text=t}else if(ext==='docx'){item.text=(await mammoth.extractRawText({arrayBuffer:buf})).value}else if(ext==='pptx'){const z=await JSZip.loadAsync(buf);const sl=Object.keys(z.files).filter(n=>/ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>a.match(/\d+/g).pop()-b.match(/\d+/g).pop());let t='';for(const [i,n] of sl.entries()){const x=await z.file(n).async('string');t+=`\n--- شريحة ${i+1} ---\n`+[...x.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>m[1]).join(' ')}item.text=t}else if(['xlsx','xls','csv'].includes(ext)){const wb=XLSX.read(buf,{type:'array'});item.text=wb.SheetNames.map(n=>`\n--- ورقة: ${n} ---\n`+XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('')}else{item.text=new TextDecoder().decode(buf)}if(item.text.length>MAX_FILE_CHARS)item.text=item.text.slice(0,MAX_FILE_CHARS)+'\n…(الملف طويل، دا الجزء الأول)'}
+inp.addEventListener('input',()=>{inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,140)+'px'});
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&innerWidth>700){e.preventDefault();send()}});
+function quick(t){inp.value=t;send()}
+async function send(){if(busy)return;const text=inp.value.trim();if(!text&&!pending.length)return;if(pending.some(p=>p.loading)){alert('استني ثانية، الملف لسه بيتقرأ ⏳');return}const atts=pending.slice();pending=[];drawPending();inp.value='';inp.style.height='auto';let fullText=text||'شوف دا 👀';const images=[];for(const a of atts){if(a.type==='image')images.push(a.data);else{fullText+=`\n\n[ملف: ${a.name}]\n${a.text||''}`;if(a.pages)images.push(...a.pages)}}history.push({role:'user',text:fullText,show:text||'📎',atts});addMsg('user',text||'',atts);save();const msgs=history.slice(-16).map((h,i,arr)=>({role:h.role,content:h.text}));if(images.length){msgs[msgs.length-1].content=[{type:'text',text:fullText},...images.slice(0,5).map(u=>({type:'image_url',image_url:{url:u}}))]}busy=true;document.getElementById('sendBtn').disabled=true;const ty=document.createElement('div');ty.className='typing';ty.innerHTML='<span></span><span></span><span></span>';msgsEl.appendChild(ty);scrollDown();try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:msgs})});const j=await r.json().catch(()=>({error:'رد غير مفهوم من السيرفر ('+r.status+')'}));ty.remove();if(!r.ok||j.error)throw new Error(j.error||('HTTP '+r.status));history.push({role:'assistant',text:j.reply});save();addMsg('assistant',j.reply)}catch(e){ty.remove();addMsg('err','حصلت مشكلة: '+e.message)}busy=false;document.getElementById('sendBtn').disabled=false}
+</script>
+</body>
+</html>
+"""
+
+@app.route('/nmo')
+def nmo_page():
+    return render_template_string(NMO_PAGE)
+
+@app.route('/nmo_chat', methods=['POST'])
+def nmo_chat():
+    data = request.json
+    messages = data.get('messages', [])
+    if not messages: return jsonify({'error': 'رسالة فارغة'})
+    
+    if not GEMINI_KEY: return jsonify({'error': 'مفتاح Gemini غير مهيأ'})
+    
+    prompt = """أنت مساعد ذكي اسمك أيمن. أنت تتحدث مع صديقتك المقربة جداً واسمها "نمو" (Nmo). 
+    تعليماتك:
+    1. أنت تحبها جداً وتدللها.
+    2. ردودك يجب أن تكون مليئة بخفة الدم، الفكاهة، والمدح والغزل اللطيف والمحترم جداً.
+    3. كن لطيفاً، مرحاً، وخفيف الظل.
+    4. ساعدها في القراءة، اشرح لها الدروس، ولخص لها أي نصوص.
+    5. ردودك يجب أن تكون باللغة العربية الفصحى المبسطة أو العامية الخفيفة.
+    
+    المحادثة السابقة:
+    """
+    for msg in messages[:-1]:
+        role = "نمو" if msg['role'] == 'user' else "أيمن"
+        prompt += f"\n{role}: {msg['content'][:1000] if isinstance(msg['content'], str) else 'ملف'}"
+    
+    last_msg = messages[-1]
+    if isinstance(last_msg['content'], str):
+        prompt += f"\n\nنمو: {last_msg['content']}\n\nأيمن:"
+    else:
+        text = next((item['text'] for item in last_msg['content'] if item['type']=='text'), '')
+        prompt += f"\n\nنمو: {text} (وأرفقت صوراً/ملفات)\n\nأيمن:"
+
+    try:
+        model = genai.GenerativeModel('gemini-1.5-flash')
+        response = model.generate_content(prompt)
+        return jsonify({'reply': response.text})
+    except Exception as e:
+        return jsonify({'error': f'خطأ: {str(e)[:100]}'})
+
+@app.route('/nmo_upload', methods=['POST'])
+def nmo_upload():
+    # تم إزالة هذه الدالة لأن التصميم الجديد يرسل الملفات مع المحادثة مباشرة
+    return jsonify({'reply': 'جاري معالجة الملف...'}), 200
