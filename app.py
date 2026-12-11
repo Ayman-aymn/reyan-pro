@@ -1180,16 +1180,6 @@ def delete_feedback(comment_id):
         except: pass
     return '', 200
 
-@app.route('/admin/delete_feedback/<int:comment_id>', methods=['POST'])
-def delete_feedback(comment_id):
-    auth = request.authorization
-    if not auth or not check_auth(auth.username, auth.password):
-        return authenticate()
-    if supabase:
-        try:
-            supabase.table('feedback').delete().eq('id', comment_id).execute()
-        except: pass
-    return '', 200
 
 @app.route('/ad.html')
 def ad():
