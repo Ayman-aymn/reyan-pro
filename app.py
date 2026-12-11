@@ -1,3 +1,4 @@
+import fitz
 import os, io, uuid, json, threading, time, re, base64, tempfile
 from flask import Flask, request, jsonify, send_file, render_template_string, send_from_directory, redirect
 from pptx import Presentation
