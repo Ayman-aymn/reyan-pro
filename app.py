@@ -883,24 +883,65 @@ def robots():
 @rate_limit
 def upload():
     print('=== تم استلام طلب رفع ملف جديد ===')
-    if 'file' not in request.files: return jsonify({"error": "no file"}), 400
+    if 'file' not in request.files:
+        return jsonify({"error": "no file"}), 400
     file = request.files['file']
-    if file.filename == '': return jsonify({"error": "empty name"}), 400
-    filename_lower = file.filename.lower().strip()
-    if not ('.pptx' in filename_lower or '.pdf' in filename_lower):
+    data = file.read()
+    if not data:
+        return jsonify({"error": "الملف فارغ"}), 400
+
+    raw_name = (file.filename or '').strip()
+    filename_lower = raw_name.lower()
+
+    is_pdf = filename_lower.endswith('.pdf') or data.startswith(b'%PDF')
+    is_pptx = filename_lower.endswith('.pptx')
+
+    if not is_pdf and not is_pptx:
+        try:
+            Presentation(io.BytesIO(data))
+            is_pptx = True
+        except Exception:
+            is_pptx = False
+
+    if not is_pdf and not is_pptx:
+        try:
+            doc_check = fitz.open(stream=data, filetype="pdf")
+            if len(doc_check) > 0:
+                is_pdf = True
+            doc_check.close()
+        except Exception:
+            is_pdf = False
+
+    if not is_pdf and not is_pptx:
         return jsonify({"error": "الملف يجب أن يكون PPTX أو PDF"}), 400
+
+    ext = 'pptx' if is_pptx else 'pdf'
+    if not raw_name:
+        original_name = f"translated_file.{ext}"
+    elif not filename_lower.endswith(f".{ext}"):
+        original_name = f"{raw_name}.{ext}"
+    else:
+        original_name = raw_name
+
     translate_images = request.form.get('translate_images') == 'true'
     to_pdf = request.form.get('to_pdf') == 'true'
     increment_stat('translated_files')
     job_id = str(uuid.uuid4())[:8]
-    is_pptx = '.pptx' in filename_lower
-    # الحصول على الاسم الأصلي بشكل آمن
-    original_name = file.filename
-    if not original_name: original_name = "translated_file"
-    JOBS[job_id] = {'progress': 0, 'status': 'working', 'file': None, 'type': 'pptx' if is_pptx else 'pdf', 'original_filename': original_name, 'stage': 'جاري التحضير...'}
-    data = file.read()
-    if is_pptx: threading.Thread(target=process_pptx, args=(job_id, data, translate_images, to_pdf), daemon=True).start()
-    else: threading.Thread(target=process_pdf, args=(job_id, data, translate_images), daemon=True).start()
+
+    JOBS[job_id] = {
+        'progress': 0,
+        'status': 'working',
+        'file': None,
+        'type': ext,
+        'original_filename': original_name,
+        'stage': 'جاري التحضير...'
+    }
+
+    if is_pptx:
+        threading.Thread(target=process_pptx, args=(job_id, data, translate_images, to_pdf), daemon=True).start()
+    else:
+        threading.Thread(target=process_pdf, args=(job_id, data, translate_images), daemon=True).start()
+
     return jsonify({"job_id": job_id})
 
 @app.route('/progress/<job_id>')
