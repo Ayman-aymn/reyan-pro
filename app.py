@@ -30,7 +30,7 @@ MAX_HISTORY_LEN = 44
 CHAT_COOLDOWN = 2
 MAX_LOGIN_ATTEMPTS = 3
 LOGIN_BLOCK_TIME = 900
-MODELS_TO_TRY = ['gemini-3.5-flash']
+MODELS_TO_TRY = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-1.5-flash']
 WHATSAPP_NUMBER = '249925284869'
 PHONE_NUMBER = '+249925284869'
 WHATSAPP_CHANNEL = 'https://whatsapp.com/channel/0029VbDbf1V9MF8xMszlN61S'
@@ -119,34 +119,89 @@ def fix_ar(t):
     try: return get_display(arabic_reshaper.reshape(t))
     except: return t
 
+def _llm_translate_single(text):
+    prompt = (
+        "أنت مترجم أكاديمي محترف. ترجم النص التالي إلى اللغة العربية الفصحى الواضحة "
+        "مع الحفاظ على السياق والمصطلحات العلمية والرموز والأرقام بدقة، "
+        "وأعد النص العربي المترجم فقط دون أي مقدمات أو تعليقات:\n\n" + text
+    )
+
+    groq_key = os.environ.get('GROQ_API_KEY') or GROQ_API_KEY
+    if groq_key:
+        headers = {"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"}
+        for g_model in ["llama-3.3-70b-versatile", "qwen/qwen3.6-27b", "openai/gpt-oss-120b"]:
+            try:
+                r = requests.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers=headers,
+                    json={
+                        "model": g_model,
+                        "temperature": 0.2,
+                        "messages": [{"role": "user", "content": prompt}]
+                    },
+                    timeout=25
+                )
+                if r.status_code == 200:
+                    out = (r.json()['choices'][0]['message'].get('content') or '').strip()
+                    out = re.sub(r"<think>.*?</think>", "", out, flags=re.S).strip()
+                    if out:
+                        return out
+            except Exception:
+                continue
+
+    if GEMINI_KEY:
+        for model_name in MODELS_TO_TRY:
+            try:
+                model = genai.GenerativeModel(model_name)
+                resp = model.generate_content(prompt, request_options={"timeout": 25})
+                if getattr(resp, 'text', None) and resp.text.strip():
+                    return resp.text.strip()
+            except Exception:
+                continue
+
+    return None
+
 def translate_text(text):
-    if not text.strip(): return text
+    if not text or not text.strip():
+        return text
+    clean_text = text.strip()
     if DEEPL_KEY:
         try:
-            r = requests.post("https://api-free.deepl.com/v2/translate", headers={"Authorization": f"DeepL-Auth-Key {DEEPL_KEY}"}, json={"text": [text], "target_lang": "AR"}, timeout=10)
-            if r.status_code == 200: return r.json()['translations'][0]['text']
-        except: pass
-    for model_name in MODELS_TO_TRY:
-        try:
-            model = genai.GenerativeModel(model_name)
-            resp = model.generate_content(f"ترجم للعربية فقط:\n{text}", request_options={"timeout": 10})
-            if resp.text: return resp.text.strip()
-        except: continue
-    return text
+            r = requests.post(
+                "https://api-free.deepl.com/v2/translate",
+                headers={"Authorization": f"DeepL-Auth-Key {DEEPL_KEY}"},
+                json={"text": [clean_text], "target_lang": "AR"},
+                timeout=12
+            )
+            if r.status_code == 200:
+                tr = r.json()['translations'][0]['text']
+                if tr and tr.strip():
+                    return tr.strip()
+        except Exception:
+            pass
+
+    llm_tr = _llm_translate_single(clean_text)
+    return llm_tr if llm_tr else text
 
 def translate_batch(texts):
-    if not texts: return []
+    if not texts:
+        return []
     if DEEPL_KEY:
         try:
-            r = requests.post("https://api-free.deepl.com/v2/translate", 
-                headers={"Authorization": f"DeepL-Auth-Key {DEEPL_KEY}"}, 
-                json={"text": texts, "target_lang": "AR"}, timeout=30)
-            if r.status_code == 200: 
+            r = requests.post(
+                "https://api-free.deepl.com/v2/translate",
+                headers={"Authorization": f"DeepL-Auth-Key {DEEPL_KEY}"},
+                json={"text": texts, "target_lang": "AR"},
+                timeout=30
+            )
+            if r.status_code == 200:
                 return [t['text'] for t in r.json()['translations']]
-        except: pass
+        except Exception:
+            pass
+
     results = []
-    for text in texts:
-        results.append(translate_text(text))
+    for t in texts:
+        results.append(translate_text(t))
     return results
 
 def translate_image_with_gemini(image_bytes):
