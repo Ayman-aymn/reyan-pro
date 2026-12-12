@@ -65,6 +65,7 @@ def authenticate():
 
 DEEPL_KEY = os.environ.get('DEEPL_API_KEY')
 GEMINI_KEY = os.environ.get('GEMINI_API_KEY')
+GROQ_API_KEY = os.environ.get('GROQ_API_KEY')
 SUPABASE_URL = os.environ.get('SUPABASE_URL')
 SUPABASE_SERVICE_KEY = os.environ.get('SUPABASE_SERVICE_KEY')
 
@@ -912,24 +913,25 @@ def progress(job_id):
 def download(job_id):
     job = JOBS.get(job_id)
     if not job or job['status'] != 'done' or not job['file']:
-        return "الملف غير جاهز أو انتهت صلاحيته. يرجى إعادة الترجمة.", 404
-    
+        return "الملف غير جاهز", 404
     increment_stat('downloads')
     ext = 'pptx' if job['type'] == 'pptx' else 'pdf'
     mimetype = 'application/vnd.openxmlformats-officedocument.presentationml.presentation' if ext == 'pptx' else 'application/pdf'
-    
-    # معالجة الاسم الأصلي
-    original_name = job.get('original_filename', 'translated_file')
-    # إزالة المسافات الزائدة واستبدال الرموز غير الصالحة
-    safe_name = re.sub(r'[^a-zA-Z0-9_\-.]', '_', original_name)
-    
-    # تقصير الاسم إذا كان طويلاً جداً (أكثر من 60 حرفاً)
-    if len(safe_name) > 60:
-        name_without_ext = safe_name.rsplit('.', 1)[0]
-        safe_name = f"{name_without_ext[:50]}.{ext}"
-    
-    download_name = f"{safe_name.rsplit('.', 1)[0]}_ar.{ext}"
-    
+
+    original_name = (job.get('original_filename') or 'translated_file').strip()
+    base_name = os.path.splitext(original_name)[0]
+
+    for ch in ['/', '\\', ':', '*', '?', '"', '<', '>', '|', '\r', '\n', '\t']:
+        base_name = base_name.replace(ch, ' ')
+    base_name = ' '.join(base_name.split()).replace(' ', '_')
+
+    if not base_name or base_name.strip('_') == '':
+        base_name = 'translated_file'
+    if len(base_name) > 50:
+        base_name = base_name[:50].rstrip('_') or 'translated_file'
+
+    download_name = f"{base_name}_ar.{ext}"
+    job['file'].seek(0)
     return send_file(job['file'], as_attachment=True, download_name=download_name, mimetype=mimetype)
 
 @app.route('/quick_translate', methods=['POST'])
@@ -947,31 +949,48 @@ def chat_page_route():
 
 @app.route('/chat', methods=['POST'])
 def chat():
-    data = request.json
-    message = data.get('message', '')
-    if not message: return jsonify({'error': 'رسالة فارغة'})
-    
-    # محاولة Groq أولاً
+    data = request.get_json(silent=True) or {}
+    message = (data.get('message') or '').strip()
+    history = data.get('history') or []
+    if not message:
+        return jsonify({'error': 'رسالة فارغة'}), 400
+
+    formatted_messages = []
+    for item in history[-10:]:
+        role = 'assistant' if item.get('role') in ('model', 'assistant') else 'user'
+        text_content = item.get('parts') or item.get('content') or ''
+        if isinstance(text_content, str) and text_content.strip():
+            formatted_messages.append({'role': role, 'content': text_content.strip()})
+    formatted_messages.append({'role': 'user', 'content': message})
+
     if GROQ_API_KEY:
-        try:
-            headers = {"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"}
-            payload = {"model": "llama-3.3-70b-versatile", "messages": [{"role": "user", "content": message}], "temperature": 0.7}
-            r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers=headers, json=payload, timeout=30)
-            if r.status_code == 200:
-                return jsonify({'reply': r.json()['choices'][0]['message']['content']})
-        except Exception as e:
-            print(f"Groq error: {e}")
+        groq_models = ["llama-3.3-70b-versatile", "openai/gpt-oss-120b"]
+        headers = {"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"}
+        for g_model in groq_models:
+            try:
+                payload = {"model": g_model, "messages": formatted_messages, "temperature": 0.7}
+                r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers=headers, json=payload, timeout=30)
+                if r.status_code == 200:
+                    reply = r.json()['choices'][0]['message']['content']
+                    if reply:
+                        return jsonify({'reply': reply.strip()})
+            except Exception as e:
+                print(f"Groq error ({g_model}): {e}")
+                continue
 
-    # إذا فشل Groq، نستخدم Gemini
     if GEMINI_KEY:
-        try:
-            model = genai.GenerativeModel('gemini-1.5-flash')
-            resp = model.generate_content(message)
-            return jsonify({'reply': resp.text})
-        except Exception as e:
-            print(f"Gemini error: {e}")
+        gem_models = list(dict.fromkeys(MODELS_TO_TRY + ["gemini-2.5-flash", "gemini-1.5-flash"]))
+        for m_name in gem_models:
+            try:
+                model = genai.GenerativeModel(m_name)
+                resp = model.generate_content(message, request_options={"timeout": 30})
+                if getattr(resp, 'text', None):
+                    return jsonify({'reply': resp.text.strip()})
+            except Exception as e:
+                print(f"Gemini error ({m_name}): {e}")
+                continue
 
-    return jsonify({'error': 'فشل الاتصال بالمساعد. تأكد من إعدادات المفاتيح.'})
+    return jsonify({'error': 'فشل الاتصال بالمساعد.'}), 502
 
 @app.route('/chat_file', methods=['POST'])
 def chat_file():
