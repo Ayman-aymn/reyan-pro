@@ -893,7 +893,10 @@ def upload():
     increment_stat('translated_files')
     job_id = str(uuid.uuid4())[:8]
     is_pptx = '.pptx' in filename_lower
-    JOBS[job_id] = {'progress': 0, 'status': 'working', 'file': None, 'type': 'pptx' if is_pptx else 'pdf', 'original_filename': file.filename, 'stage': 'جاري التحضير...'}
+    # الحصول على الاسم الأصلي بشكل آمن
+    original_name = file.filename
+    if not original_name: original_name = "translated_file"
+    JOBS[job_id] = {'progress': 0, 'status': 'working', 'file': None, 'type': 'pptx' if is_pptx else 'pdf', 'original_filename': original_name, 'stage': 'جاري التحضير...'}
     data = file.read()
     if is_pptx: threading.Thread(target=process_pptx, args=(job_id, data, translate_images, to_pdf), daemon=True).start()
     else: threading.Thread(target=process_pdf, args=(job_id, data, translate_images), daemon=True).start()
@@ -908,13 +911,25 @@ def progress(job_id):
 @app.route('/download/<job_id>')
 def download(job_id):
     job = JOBS.get(job_id)
-    if not job or job['status'] != 'done' or not job['file']: return "الملف غير جاهز", 404
+    if not job or job['status'] != 'done' or not job['file']:
+        return "الملف غير جاهز أو انتهت صلاحيته. يرجى إعادة الترجمة.", 404
+    
     increment_stat('downloads')
     ext = 'pptx' if job['type'] == 'pptx' else 'pdf'
     mimetype = 'application/vnd.openxmlformats-officedocument.presentationml.presentation' if ext == 'pptx' else 'application/pdf'
-    original_name = job.get('original_filename', f"translated.{ext}")
-    base_name = original_name.rsplit('.', 1)[0]
-    download_name = f"{base_name}_ar.{ext}"
+    
+    # معالجة الاسم الأصلي
+    original_name = job.get('original_filename', 'translated_file')
+    # إزالة المسافات الزائدة واستبدال الرموز غير الصالحة
+    safe_name = re.sub(r'[^a-zA-Z0-9_\-.]', '_', original_name)
+    
+    # تقصير الاسم إذا كان طويلاً جداً (أكثر من 60 حرفاً)
+    if len(safe_name) > 60:
+        name_without_ext = safe_name.rsplit('.', 1)[0]
+        safe_name = f"{name_without_ext[:50]}.{ext}"
+    
+    download_name = f"{safe_name.rsplit('.', 1)[0]}_ar.{ext}"
+    
     return send_file(job['file'], as_attachment=True, download_name=download_name, mimetype=mimetype)
 
 @app.route('/quick_translate', methods=['POST'])
