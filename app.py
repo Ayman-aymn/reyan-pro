@@ -931,7 +931,6 @@ def chat_page_route():
     return render_template_string(CHAT_PAGE)
 
 @app.route('/chat', methods=['POST'])
-@rate_limit
 def chat():
     ip = request.remote_addr
     now = time.time()
@@ -940,29 +939,48 @@ def chat():
     data = request.json
     message = data.get('message', '')
     history = data.get('history', [])
+    
     if not message: return jsonify({'error': 'رسالة فارغة'})
     if len(message) > MAX_CHAT_LEN: return jsonify({'error': 'الرسالة طويلة جداً'})
     if len(history) >= MAX_HISTORY_LEN: return jsonify({'error': 'انتهت المحادثة'})
-    if not GEMINI_KEY: return jsonify({'error': 'مفتاح Gemini غير مهيأ'})
-    formatted_history = []
-    for msg in history:
-        if msg.get('role') == 'user': formatted_history.append({'role': 'user', 'parts': [msg.get('parts')]})
-        elif msg.get('role') == 'model': formatted_history.append({'role': 'model', 'parts': [msg.get('parts')]})
-    last_error = ''
-    for model_name in MODELS_TO_TRY:
+
+    # 1. محاولة Groq أولاً
+    if GROQ_API_KEY:
         try:
-            # إزالة كلمة models/ إذا كانت موجودة
-            clean_name = model_name.replace('models/', '')
-            model = genai.GenerativeModel(clean_name)
-            chat_session = model.start_chat(history=formatted_history)
-            prompt = "أنت مساعد ذكي مفيد جداً اسمه أيمن. أجب باللغة العربية بوضوح وإيجاز. " + message
-            resp = chat_session.send_message(prompt, request_options={'timeout': 90})
-            return jsonify({'reply': resp.text})
+            headers = {"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"}
+            msgs = [{"role": "system", "content": "أنت مساعد ذكي اسمه أيمن. أجب باللغة العربية بوضوح وإيجاز."}]
+            for h in history:
+                msgs.append({"role": h['role'], "content": h['parts']})
+            msgs.append({"role": "user", "content": message})
+            
+            payload = {"model": "llama-3.3-70b-versatile", "messages": msgs, "temperature": 0.7}
+            r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers=headers, json=payload, timeout=30)
+            if r.status_code == 200:
+                return jsonify({'reply': r.json()['choices'][0]['message']['content']})
         except Exception as e:
-            last_error = str(e)
-            print(f'فشل النموذج {model_name}: {e}')
-            continue
-    return jsonify({'error': f'فشلت جميع النماذج: {last_error[:100]}'})
+            print(f"Groq chat error: {e}")
+
+    # 2. إذا فشل Groq، نستخدم Gemini
+    if GEMINI_KEY:
+        try:
+            formatted_history = []
+            for msg in history:
+                if msg.get('role') == 'user': formatted_history.append({'role': 'user', 'parts': [msg.get('parts')]})
+                elif msg.get('role') == 'model': formatted_history.append({'role': 'model', 'parts': [msg.get('parts')]})
+            
+            for model_name in MODELS_TO_TRY:
+                try:
+                    clean_name = model_name.replace('models/', '')
+                    model = genai.GenerativeModel(clean_name)
+                    chat_session = model.start_chat(history=formatted_history)
+                    prompt = "أنت مساعد ذكي مفيد جداً اسمه أيمن. أجب باللغة العربية بوضوح وإيجاز. " + message
+                    resp = chat_session.send_message(prompt, request_options={'timeout': 60})
+                    return jsonify({'reply': resp.text})
+                except: continue
+        except Exception as e:
+            print(f"Gemini chat error: {e}")
+
+    return jsonify({'error': 'فشل الاتصال بالمساعد. تأكد من إعدادات المفاتيح.'})
 
 @app.route('/chat_file', methods=['POST'])
 def chat_file():
