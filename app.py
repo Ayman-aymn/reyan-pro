@@ -1420,6 +1420,13 @@ def nmo_chat():
     return _njsonify(error=" | ".join(errs)), 502
 # ===== NMO END =====
 
+@app.route('/google51a1ddf540356a1f.html')
+def google_verification_file():
+    return app.response_class(
+        "google-site-verification: google51a1ddf540356a1f.html",
+        mimetype='text/html'
+    )
+
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 8080))
     app.run(host='0.0.0.0', port=port)
