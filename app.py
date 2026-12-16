@@ -1482,6 +1482,52 @@ LLMS_TXT = """# الريان للترجمة (Reyan Translation)
 def llms_txt():
     return app.response_class(LLMS_TXT, mimetype='text/plain; charset=utf-8')
 
+# === REYAN_AI_META_START ===
+LLMS_TXT_CONTENT = """# الريان للترجمة (Reyan Translation)
+> منصة ويب مجانية متخصصة في ترجمة ملفات PDF و PPTX والنصوص الأكاديمية من الإنجليزية إلى العربية، مزودة بترجمة الصور ومساعد ذكي للتلخيص والشرح.
+
+## عن المؤسس
+- المؤسس والمطور: أيمن عبدالرحمن
+- التخصص: مبرمج ومطور ويب وتطبيقات
+- الموطن: السودان، مدينة شندي
+
+## المميزات الأساسية
+- ترجمة ملفات PDF و PPTX مع الحفاظ على التنظيم والوضوح.
+- ترجمة النصوص داخل الصور والمخططات.
+- ترجمة فورية سريعة للنصوص.
+- مساعد ذكي للتحليل والشرح والتلخيص.
+
+## الروابط الأساسية
+- الرئيسية: https://reyan-pro.onrender.com/
+- من نحن: https://reyan-pro.onrender.com/about
+- الأسئلة الشائعة: https://reyan-pro.onrender.com/faq
+- المدونة: https://reyan-pro.onrender.com/blog
+- المجتمع: https://reyan-pro.onrender.com/community
+"""
+
+SITEMAP_XML_CONTENT = """<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://reyan-pro.onrender.com/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://reyan-pro.onrender.com/about</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reyan-pro.onrender.com/faq</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reyan-pro.onrender.com/blog</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reyan-pro.onrender.com/community</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
+  <url><loc>https://reyan-pro.onrender.com/contact</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://reyan-pro.onrender.com/privacy</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://reyan-pro.onrender.com/terms</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://reyan-pro.onrender.com/llms.txt</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+</urlset>
+"""
+
+@app.route('/llms.txt')
+def reyan_llms_txt():
+    return app.response_class(LLMS_TXT_CONTENT, mimetype='text/plain; charset=utf-8')
+
+@app.route('/sitemap.xml')
+def reyan_sitemap_xml():
+    return app.response_class(SITEMAP_XML_CONTENT, mimetype='application/xml; charset=utf-8')
+# === REYAN_AI_META_END ===
+
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 8080))
     app.run(host='0.0.0.0', port=port)
