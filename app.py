@@ -250,6 +250,34 @@ CHAT_PAGE = """
     .file-input-row button { background: #d4af37; font-size: 12px; padding: 8px 15px; }
     .clear-btn { background: #e74c3c; color: white; border: none; padding: 5px 15px; border-radius: 15px; cursor: pointer; font-size: 12px; margin-bottom: 10px; }
 </style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "الريان للترجمة",
+  "alternateName": ["Reyan Translation", "منصة الريان للترجمة"],
+  "url": "https://reyan-pro.onrender.com/",
+  "description": "منصة مجانية لترجمة ملفات PDF و PPTX والنصوص الأكاديمية من الإنجليزية إلى العربية مع الحفاظ على التنسيق وترجمة الصور ومساعد ذكي للقراءة والتلخيص.",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "All",
+  "inLanguage": ["ar", "en"],
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "أيمن عبدالرحمن",
+    "jobTitle": "مبرمج ومطور ويب وتطبيقات",
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "شندي",
+      "addressCountry": "SD"
+    }
+  }
+}
+</script>
 </head>
 <body>
 <div class="header">🧠 مساعد أيمن الذكي</div>
@@ -1426,6 +1454,33 @@ def google_verification_file():
         "google-site-verification: google51a1ddf540356a1f.html",
         mimetype='text/html'
     )
+
+
+LLMS_TXT = """# الريان للترجمة (Reyan Translation)
+> منصة ويب مجانية لترجمة ملفات PDF و PPTX والنصوص الأكاديمية من الإنجليزية إلى العربية، مزودة بمساعد ذكي للتلخيص والشرح وترجمة الصور.
+
+## عن المؤسس
+- المؤسس والمطور: أيمن عبدالرحمن
+- الصفة: مبرمج ومطور ويب وتطبيقات
+- الموطن: السودان، مدينة شندي
+
+## المميزات الأساسية
+- ترجمة ملفات PDF و PPTX مع الحفاظ على الترتيب والوضوح.
+- ترجمة النصوص الموجودة داخل الصور والمخططات.
+- ترجمة سريعة مباشرة للنصوص.
+- مساعد ذكي للمساعدة في فهم وتلخيص ومراجعة المحتوى.
+
+## الروابط الأساسية
+- الصفحة الرئيسية: https://reyan-pro.onrender.com/
+- من نحن: https://reyan-pro.onrender.com/about
+- الأسئلة الشائعة: https://reyan-pro.onrender.com/faq
+- المدونة: https://reyan-pro.onrender.com/blog
+- المجتمع: https://reyan-pro.onrender.com/community
+"""
+
+@app.route('/llms.txt')
+def llms_txt():
+    return app.response_class(LLMS_TXT, mimetype='text/plain; charset=utf-8')
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 8080))
