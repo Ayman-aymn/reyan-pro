@@ -1249,8 +1249,54 @@ def submit_post():
     return redirect('/community')
 
 @app.route('/about')
-def about():
-    return render_template_string(ABOUT_PAGE)
+def reyan_about_page():
+    html = """<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>من نحن | الريان للترجمة</title>
+  <meta name="description" content="تعرف على منصة الريان للترجمة المجانية لملفات PDF و PPTX والصور والنصوص ومساعد الذكاء الاصطناعي، ومؤسسها أيمن عبدالرحمن من شندي، السودان.">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+    body { min-height: 100vh; background: linear-gradient(135deg, #eef2ff 0%, #c7b8ff 100%); color: #2f365f; padding: 20px; display: flex; justify-content: center; align-items: center; }
+    .container { max-width: 680px; width: 100%; background: rgba(255,255,255,0.94); border-radius: 22px; padding: 28px; box-shadow: 0 10px 25px rgba(120,130,220,0.14); line-height: 1.85; }
+    h1 { color: #5b5bd6; font-size: 26px; margin-bottom: 12px; }
+    h2 { color: #4f46e5; font-size: 19px; margin-top: 20px; margin-bottom: 8px; }
+    p { margin-bottom: 12px; font-size: 15px; color: #374151; }
+    ul { margin-right: 20px; margin-bottom: 14px; }
+    li { margin-bottom: 7px; font-size: 15px; color: #374151; }
+    .nav-links { margin-top: 22px; padding-top: 16px; border-top: 1px solid #e5e7eb; display: flex; flex-wrap: wrap; gap: 12px; }
+    .nav-links a { text-decoration: none; color: #5b5bd6; font-weight: 700; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>عن منصة الريان للترجمة</h1>
+    <p><strong>الريان للترجمة</strong> هي منصة ويب مجانية تهدف إلى تسهيل ترجمة الملفات والنصوص الأكاديمية من الإنجليزية إلى العربية بسرعة ووضوح، مع الحفاظ على تنظيم المحتوى وتجربة استخدام بسيطة ومباشرة.</p>
+
+    <h2>ماذا تقدم المنصة؟</h2>
+    <ul>
+      <li><strong>ترجمة ملفات PDF وPPTX:</strong> رفع الملفات الدراسية والعروض التقديمية وترجمتها بسهولة دون تعقيد.</li>
+      <li><strong>ترجمة النصوص داخل الصور:</strong> إمكانية ترجمة النصوص والمخططات الموجودة داخل الصور عند الحاجة.</li>
+      <li><strong>ترجمة سريعة فورية:</strong> ترجمة النصوص القصيرة والعبارات بشكل مباشر داخل الصفحة.</li>
+      <li><strong>مساعد ذكي للقراءة والتحليل:</strong> يساعدك في شرح الأفكار، وتلخيص المحتوى، وطرح الأسئلة حول الملفات والمواضيع.</li>
+    </ul>
+
+    <h2>عن المؤسس والمطور</h2>
+    <p>طُوّرت منصة <strong>الريان للترجمة</strong> وأُديرت بواسطة <strong>أيمن عبدالرحمن</strong>، مبرمج ومطور ويب وتطبيقات من <strong>السودان — مدينة شندي</strong>، بهدف توفير أداة عملية ومجانية تساعد الطلاب والباحثين والمستخدمين في الوصول إلى المعلومة بلغتهم الأم.</p>
+
+    <div class="nav-links">
+      <a href="/">← الصفحة الرئيسية</a>
+      <a href="/faq">الأسئلة الشائعة</a>
+      <a href="/blog">المدونة</a>
+      <a href="/community">مجتمع الريان</a>
+    </div>
+  </main>
+</body>
+</html>"""
+    return app.response_class(html, mimetype='text/html; charset=utf-8')
 
 @app.route('/contact')
 def contact():
